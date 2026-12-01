@@ -1,0 +1,41 @@
+# MenuVision
+
+An academic prototype for personalized dish recommendations from Wolt restaurant menus, developed during a Data Science course at Reichman University (June 2026).
+
+[Hugging Face demo](https://huggingface.co/spaces/erezmelzer/MenuVision) · [Dataset](https://huggingface.co/datasets/erezmelzer/MenuVision)
+
+## Overview
+
+MenuVision combines multilingual semantic search, rule-based filtering and LLM-generated explanations. It supports English and Hebrew preference inputs and up to four diners.
+
+## Pipeline
+
+1. Retrieve menu items through a Wolt search endpoint.
+2. Translate, classify and generate short dish descriptions using Groq.
+3. Encode descriptions and match them against a reference dataset of 10,037 dishes using cosine similarity.
+4. Rank candidates based on user preferences. For groups, select individual, averaged or weighted preference vectors based on similarity and detected conflicts.
+5. Generate personalized explanations and display results in Gradio.
+
+## Model selection
+
+The Part 3 notebook compares three pretrained embedding models. The selected model is `sentence-transformers/paraphrase-multilingual-mpnet-base-v2` (768 dimensions). The recorded average similarity is 0.6647 and embedding generation took 57.2 seconds in the original experiment. These are experiment-specific results, not independently validated recommendation accuracy or production latency.
+
+## Repository structure
+
+- `app.py`: original Hugging Face Space runtime.
+- `embedding_metadata.json`: selected model and recorded experiment metadata.
+- `requirements.txt`: original Space dependencies (not a locked local environment).
+- `notebooks/`: model comparison, explanation generation and application development. Saved cell outputs have been cleared and embedded API keys replaced with interactive prompts.
+
+## Running the project
+
+The original application targets Hugging Face Spaces with Gradio (original Space configuration: 6.19.0) and the `spaces` ZeroGPU integration. It requires `GROQ_API_KEY` as an environment secret, optional `HF_TOKEN` if the dataset is private, and `dish_embeddings.parquet` in the application directory. The embeddings are not included in this repository; obtain them from the original Space only if authorized. The reference dataset is loaded separately from Hugging Face. A standalone local installation has not been verified.
+
+## Limitations
+
+- Academic prototype; not affiliated with Wolt. Access to the external menu endpoint and data is subject to availability and applicable permissions.
+- Reference dish matches and LLM-generated descriptions are not verified restaurant ingredients. Dietary tags, allergens, kosher/halal status and ingredient exclusions must not be relied upon for safety or religious compliance. Confirm directly with the restaurant.
+- Group filtering and fallback behavior can relax constraints; these need further validation before real-world use.
+- Semantic similarity is not a calibrated confidence probability or an accuracy measure.
+- Row alignment between the embedding file and the reference dataset must be verified; the current runtime uses positional matching.
+- No claim of production readiness or independent end-to-end validation is made.

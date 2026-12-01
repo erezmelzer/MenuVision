@@ -1,0 +1,9 @@
+{
+  "model_name": "sentence-transformers/paraphrase-multilingual-mpnet-base-v2",
+  "embedding_dim": 768,
+  "n_dishes": 10037,
+  "is_arctic": false,
+  "avg_similarity": 0.6647,
+  "encode_time_s": 57.2,
+  "dataset_name": "erezmelzer/MenuVision"
+}

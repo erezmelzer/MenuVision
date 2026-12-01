@@ -1,0 +1,10 @@
+spaces
+groq
+sentence-transformers
+datasets
+huggingface_hub
+pandas
+numpy
+requests
+scikit-learn
+torch
