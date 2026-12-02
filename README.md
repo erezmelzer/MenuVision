@@ -8,6 +8,24 @@ An academic prototype for personalized dish recommendations from Wolt restaurant
 
 MenuVision combines multilingual semantic search, rule-based filtering and LLM-generated explanations. It supports English and Hebrew preference inputs and up to four diners.
 
+## Demo screenshots
+
+These screenshots show the original academic prototype, not verified restaurant information. Generated descriptions and dietary labels can be incorrect; they must not be used to assess allergens, ingredient safety or religious compliance.
+
+### Single diner
+
+![Single diner preference input](assets/single-input.png)
+
+![Ranked recommendations for one diner](assets/single-results.png)
+
+### Multiple diners
+
+The example below shows two diners with different preferences and the resulting separate recommendation lists.
+
+![Two diners with different preferences](assets/group-input.png)
+
+![Separate recommendations for two diners](assets/group-results.png)
+
 ## Pipeline
 
 1. Retrieve menu items through a Wolt search endpoint.
