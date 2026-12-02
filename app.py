@@ -1478,7 +1478,7 @@ def format_rec_card(rec, rank):
         <span style="font-size:16px;font-weight:600;color:#2d8a4e;">₪{rec['price_ils']:.0f}</span>
       </div>
       <div style="margin:6px 0;font-size:13px;color:#555;">
-        🌶 {rec['spice_level'].capitalize()} &nbsp;·&nbsp; ✅ {dietary}
+        🌶 {rec['spice_level'].capitalize()} &nbsp;·&nbsp; Inferred dietary labels: {dietary}
       </div>
       <p style="margin:8px 0 0;font-size:14px;line-height:1.6;color:#333;">{rec['explanation']}</p>
     </div>
@@ -1643,6 +1643,8 @@ with gr.Blocks(title='MenuVision', theme=gr.themes.Soft()) as demo:
     Paste a Wolt URL, enter your preferences, and get personalized recommendations
     powered by semantic search and Groq — supports multiple diners automatically.
     """)
+
+    gr.Markdown("**Academic prototype — not verified menu information.** Dish descriptions, ingredients and dietary labels are inferred and may be incorrect. Do not rely on this tool for allergies, food safety, dietary restrictions or religious compliance. Confirm directly with the restaurant.")
 
     gr.Markdown('### ⚡ Quick Starters')
     with gr.Row():
