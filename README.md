@@ -30,9 +30,9 @@ The example below shows two diners with different preferences and the resulting 
 
 1. Retrieve menu items through a Wolt search endpoint.
 2. Translate, classify and generate short dish descriptions using Groq.
-3. Encode menu names and inferred descriptions, retrieve five reference candidates from 10,037 dishes, and validate candidates using batched LLM reranking and explicit conflict checks; abstain when no candidate is suitable.
+3. Encode menu names and inferred descriptions, retrieve five reference candidates from 10,037 dishes, and validate candidates using exact-name shortcuts, explicit conflict checks and at most three structured-JSON LLM reranking batches per new menu; abstain when no candidate is suitable.
 4. Rank candidates based on user preferences. For groups, select individual, averaged or weighted preference vectors based on similarity and detected conflicts.
-5. Display source-name-based explanations and clearly distinguish unverified reference context. Explicit dessert requests restrict results to inferred desserts.
+5. Generate cautious personalized explanations from original menu names only and clearly distinguish unverified reference context. Explicit dessert requests restrict results to inferred desserts.
 
 ## Model selection
 
@@ -63,7 +63,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-Tests cover numbered response validation, reference conflicts, abstention, dessert gating, LLM response validation, embedding ID alignment, URL parsing, city fallback, Hebrew detection, dessert queries, price filtering, dietary conflicts and group mode selection. They run without API keys, datasets or model downloads. GitHub Actions runs the tests and a Python syntax check on pushes and pull requests. These checks do not validate recommendation quality, external APIs or the full application.
+Tests cover JSON decision validation, protein filtering, spice conflicts, plant-based hints, numbered response validation, reference conflicts, abstention, dessert gating, LLM response validation, embedding ID alignment, URL parsing, city fallback, Hebrew detection, dessert queries, price filtering, dietary conflicts and group mode selection. They run without API keys, datasets or model downloads. GitHub Actions runs the tests and a Python syntax check on pushes and pull requests. These checks do not validate recommendation quality, external APIs or the full application.
 
 ## Running the project
 
@@ -77,7 +77,7 @@ Set the Space variable `MENUVISION_DEBUG_MATCHES=1` and restart the Space to cle
 
 - Academic prototype; not affiliated with Wolt. Access to the external menu endpoint and data is subject to availability and applicable permissions.
 - Reference dish matches and LLM-generated descriptions are not verified restaurant ingredients. Dietary tags, allergens, kosher/halal status and ingredient exclusions must not be relied upon for safety or religious compliance. Confirm directly with the restaurant.
-- Dietary hints are limited to explicit vegan/vegetarian names, not verified recipes. Unknown dishes may be excluded by dietary or spice filters. Group modes and inferred classifications require live validation.
+- Dietary suggestions include possible plant-based dishes inferred from menu names, not verified recipes. Spice estimates use menu pepper markers or reference hints; unknown spice can appear as an unverified option. No allergen or religious compliance claims. Group modes and inferred classifications require live validation.
 - Semantic similarity is not a calibrated confidence probability or an accuracy measure.
 - Runtime validates unique matching dish IDs and aligns reference rows to embedding order. This does not establish that embedding contents match their IDs or that semantic matches are correct.
 - No claim of production readiness or independent end-to-end validation is made.
