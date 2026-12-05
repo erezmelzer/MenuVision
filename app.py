@@ -640,7 +640,7 @@ def enrich_menu_dishes(dishes, df, dish_embeddings, embedding_model,
             'description': profile,
             'ingredients': dish['name'],
             'dietary_tags': dietary_hints(dish['name']),
-            'spice_level': spice_hint(dish.get('name_original', dish['name'])+' '+dish['name'] if dish.get('name_original', dish['name']) != dish['name'] else dish['name'],
+            'spice_level': spice_hint(dish.get('name_original', dish['name']) if '🌶' in dish.get('name_original', dish['name']) else dish['name'],
                                          str(matched['spice_level']) if candidate else 'unknown'),
             'flavor_profile': str(matched['flavor_profile']) if candidate else '',
             'price_range': str(matched['price_range']) if candidate else '',
@@ -653,7 +653,7 @@ def enrich_menu_dishes(dishes, df, dish_embeddings, embedding_model,
 
 
 def detect_language(text):
-    return 'en'
+    return 'he' if is_hebrew(text) else 'en'
 
 
 def encode_query(model, query, is_arctic=False):
