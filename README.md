@@ -42,6 +42,7 @@ The Part 3 notebook compares three pretrained embedding models. The selected mod
 
 - `app.py`: Hugging Face Space runtime.
 - `utils.py`: independent menu and text helpers.
+- `data_alignment.py`: validates dish IDs and aligns reference rows to embedding order.
 - `recommendation_logic.py`: dietary conflict detection and group mode selection.
 - `tests/`: offline unit tests.
 - `requirements-dev.txt`: lightweight test dependencies.
@@ -60,7 +61,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-Tests cover URL parsing, city fallback, Hebrew detection, dessert queries, price filtering, dietary conflicts and group mode selection. They run without API keys, datasets or model downloads. GitHub Actions runs the tests and a Python syntax check on pushes and pull requests. These checks do not validate recommendation quality, external APIs or the full application.
+Tests cover embedding ID alignment, URL parsing, city fallback, Hebrew detection, dessert queries, price filtering, dietary conflicts and group mode selection. They run without API keys, datasets or model downloads. GitHub Actions runs the tests and a Python syntax check on pushes and pull requests. These checks do not validate recommendation quality, external APIs or the full application.
 
 ## Running the project
 
@@ -72,5 +73,5 @@ The original application targets Hugging Face Spaces with Gradio (original Space
 - Reference dish matches and LLM-generated descriptions are not verified restaurant ingredients. Dietary tags, allergens, kosher/halal status and ingredient exclusions must not be relied upon for safety or religious compliance. Confirm directly with the restaurant.
 - Group filtering and fallback behavior can relax constraints; these need further validation before real-world use.
 - Semantic similarity is not a calibrated confidence probability or an accuracy measure.
-- Row alignment between the embedding file and the reference dataset must be verified; the current runtime uses positional matching.
+- Runtime validates unique matching dish IDs and aligns reference rows to embedding order. This does not establish that embedding contents match their IDs or that semantic matches are correct.
 - No claim of production readiness or independent end-to-end validation is made.
