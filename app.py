@@ -619,6 +619,24 @@ def enrich_menu_dishes(dishes, df, dish_embeddings, embedding_model,
         best_idx   = int(np.argmax(similarities[i]))
         best_score = float(similarities[i][best_idx])
         matched    = df.iloc[best_idx]
+        # Temporary opt-in retrieval diagnostics; no user preferences or secrets.
+        if os.environ.get('MENUVISION_DEBUG_MATCHES', '').lower() in ('1', 'true'):
+            top_indices = np.argsort(-similarities[i], kind='stable')[:5]
+            print('MATCH_DEBUG ' + json.dumps({
+                'original_name': str(dish.get('name_original', dish['name'])),
+                'translated_name': str(dish['name']),
+                'enrichment_query': str(query_texts[i]),
+                'selected_id': str(matched['dish_id']),
+                'candidates': [
+                    {
+                        'dish_id': str(df.iloc[j]['dish_id']),
+                        'name': str(df.iloc[j]['dish_name']),
+                        'description': str(df.iloc[j]['description'])[:240],
+                        'score': round(float(similarities[i][j]), 4),
+                    }
+                    for j in top_indices
+                ],
+            }, ensure_ascii=False), flush=True)
         confidence = ('high'   if best_score >= 0.60 else
                       'medium' if best_score >= 0.45 else 'low')
 
