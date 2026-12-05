@@ -67,6 +67,10 @@ Tests cover embedding ID alignment, URL parsing, city fallback, Hebrew detection
 
 The original application targets Hugging Face Spaces with Gradio (original Space configuration: 6.19.0) and the `spaces` ZeroGPU integration. It requires `GROQ_API_KEY` as an environment secret, optional `HF_TOKEN` if the dataset is private, and `dish_embeddings.parquet` in the application directory. The embeddings are not included in this repository; obtain them from the original Space only if authorized. The reference dataset is loaded separately from Hugging Face. A standalone local installation has not been verified.
 
+## Retrieval diagnostics
+
+Set the Space variable `MENUVISION_DEBUG_MATCHES=1` and restart the Space to clear its menu cache. On a fresh menu request, runtime logs emit one `MATCH_DEBUG` JSON record per dish with the original and translated names, generated search query, selected reference ID and five highest-scoring reference candidates. This is an opt-in debugging aid; it does not change ranking or validate ingredients. Disable the variable after collecting diagnostics.
+
 ## Limitations
 
 - Academic prototype; not affiliated with Wolt. Access to the external menu endpoint and data is subject to availability and applicable permissions.
