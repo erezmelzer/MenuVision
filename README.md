@@ -40,10 +40,27 @@ The Part 3 notebook compares three pretrained embedding models. The selected mod
 
 ## Repository structure
 
-- `app.py`: original Hugging Face Space runtime.
+- `app.py`: Hugging Face Space runtime.
+- `utils.py`: independent menu and text helpers.
+- `recommendation_logic.py`: dietary conflict detection and group mode selection.
+- `tests/`: offline unit tests.
+- `requirements-dev.txt`: lightweight test dependencies.
 - `embedding_metadata.json`: selected model and recorded experiment metadata.
 - `requirements.txt`: original Space dependencies (not a locked local environment).
 - `notebooks/`: model comparison, explanation generation and application development. Saved cell outputs have been cleared and embedded API keys replaced with interactive prompts.
+
+## Unit tests
+
+[![Unit tests](https://github.com/erezmelzer/MenuVision/actions/workflows/tests.yml/badge.svg)](https://github.com/erezmelzer/MenuVision/actions/workflows/tests.yml)
+
+Run from the repository root with Python 3.11:
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+Tests cover URL parsing, city fallback, Hebrew detection, dessert queries, price filtering, dietary conflicts and group mode selection. They run without API keys, datasets or model downloads. GitHub Actions runs the tests and a Python syntax check on pushes and pull requests. These checks do not validate recommendation quality, external APIs or the full application.
 
 ## Running the project
 
