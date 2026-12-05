@@ -10,11 +10,9 @@ MenuVision combines multilingual semantic search, rule-based filtering and LLM-a
 
 ## Demo screenshots
 
-These screenshots show the original academic prototype, not verified restaurant information. Generated descriptions and dietary labels can be incorrect; they must not be used to assess allergens, ingredient safety or religious compliance.
+These screenshots show the updated academic prototype, not verified restaurant information. Generated descriptions and dietary labels can be incorrect; they must not be used to assess allergens, ingredient safety or religious compliance.
 
 ### Single diner
-
-![Single diner preference input](assets/single-input.png)
 
 ![Ranked recommendations for one diner](assets/single-results.png)
 
@@ -22,9 +20,9 @@ These screenshots show the original academic prototype, not verified restaurant 
 
 The example below shows two diners with different preferences and the resulting separate recommendation lists.
 
-![Two diners with different preferences](assets/group-input.png)
-
 ![Separate recommendations for two diners](assets/group-results.png)
+
+![Individual recommendations for conflicting spice preferences](assets/spice-conflict-results.png)
 
 ## Pipeline
 
