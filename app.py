@@ -24,11 +24,12 @@ import pandas as pd
 import requests
 import torch
 
-from itertools import combinations
 from groq import Groq
 from sentence_transformers import SentenceTransformer
 from datasets import load_dataset
-from sklearn.metrics.pairwise import cosine_similarity as cos_sim
+from utils import (extract_slug, extract_city_coords, is_hebrew, is_hebrew_menu,
+                   is_dessert, filter_zero_price, is_dessert_query)
+from recommendation_logic import check_dietary_conflict, select_mode
 
 warnings.filterwarnings('ignore')
 
@@ -92,57 +93,6 @@ TEL_AVIV_LAT    = '32.081171'
 TEL_AVIV_LON    = '34.780663'
 
 
-def extract_slug(wolt_url):
-    """
-    Extract venue slug from any Wolt restaurant URL format.
-    Handles language variants (/he/, /en/, /ar/), query strings, trailing slashes.
-    e.g. https://wolt.com/he/isr/tel-aviv/restaurant/cafe-noir?srsltid=xyz -> 'cafe-noir'
-    """
-    url_clean = wolt_url.split('?')[0]   # strip query string
-    return url_clean.rstrip('/').split('/')[-1]
-
-CITY_COORDINATES = {
-    'tel-aviv'          : ('32.081171', '34.780663'),
-    'herzliya'          : ('32.166313', '34.843810'),
-    'jerusalem'         : ('31.768319', '35.213710'),
-    'haifa'             : ('32.794044', '34.989571'),
-    'raanana'           : ('32.184768', '34.873122'),
-    'petah-tikva'       : ('32.084041', '34.887784'),
-    'rishon-lezion'     : ('31.971556', '34.789684'),
-    'rehovot'           : ('31.894901', '34.811290'),
-    'netanya'           : ('32.332798', '34.859897'),
-    'beer-sheva'        : ('31.252973', '34.791462'),
-    'ashdod'            : ('31.804697', '34.655182'),
-    'holon'             : ('32.011413', '34.779268'),
-    'bnei-brak'         : ('32.085568', '34.833775'),
-    'ramat-gan'         : ('32.068852', '34.822617'),
-    'givatayim'         : ('32.071090', '34.810710'),
-    'kfar-saba'         : ('32.175064', '34.906807'),
-    'modiin'            : ('31.893790', '35.010040'),
-    'bat-yam'           : ('32.023480', '34.751190'),
-}
-
-DEFAULT_LAT = '32.081171'  # Tel Aviv fallback
-DEFAULT_LON = '34.780663'
-
-
-def extract_city_coords(wolt_url):
-    """
-    Extract city from Wolt URL and return matching coordinates.
-    e.g. https://wolt.com/en/isr/herzliya/restaurant/nammos -> herzliya coords
-    Falls back to Tel Aviv if city not recognized.
-    """
-    parts = wolt_url.lower().split('/')
-    # URL structure: /lang/country/city/restaurant/slug
-    try:
-        restaurant_idx = parts.index('restaurant')
-        city           = parts[restaurant_idx - 1]
-        lat, lon       = CITY_COORDINATES.get(city, (DEFAULT_LAT, DEFAULT_LON))
-        if city not in CITY_COORDINATES:
-            print(f'  ⚠️  City "{city}" not in coordinates map — using Tel Aviv')
-        return lat, lon
-    except ValueError:
-        return DEFAULT_LAT, DEFAULT_LON
 
 SLUG_STOPWORDS = {
     'new', 'the', 'cafe', 'restaurant', 'bar', 'kitchen', 'co', 'and',
@@ -257,45 +207,6 @@ def fetch_wolt_menu(wolt_url, max_items=60):
 # ──────────────────────────────────────────────────────────────────────────────
 # Menu preparation: translate / classify / describe (Groq)
 # ──────────────────────────────────────────────────────────────────────────────
-DESSERT_KEYWORDS = {
-    'fudge', 'dessert', 'cake', 'ice cream', 'cookie', 'brownie',
-    'cheesecake', 'waffle', 'pancake', 'donut', 'pastry',
-    'chocolate', 'candy', 'pudding', 'mousse', 'sorbet',
-    'crème brûlée', 'creme brulee', 'panna cotta', 'tiramisu',
-    'ברולה', 'קרם ברולה', 'טירמיסו',
-}
-
-def is_hebrew(text):
-    return bool(re.search(r'[\u05d0-\u05ea]', text))
-
-
-def is_hebrew_menu(dishes, threshold=0.30):
-    if not dishes:
-        return False
-    return sum(1 for d in dishes if is_hebrew(d['name'])) / len(dishes) >= threshold
-
-
-def is_dessert(name):
-    return any(kw in name.lower() for kw in DESSERT_KEYWORDS)
-
-
-def filter_zero_price(dishes):
-    """Remove zero/near-zero price items. Price < ₪5 = almost certainly not a dish."""
-    cleaned = []
-    dropped = []
-    for d in dishes:
-        if d['price_ils'] < 5:
-            dropped.append((d['name'], f'price < 5 (₪{d["price_ils"]:.0f})'))
-            continue
-        if not re.search(r'[a-zA-Z\u05d0-\u05ea]', d['name']):
-            dropped.append((d['name'], 'no letters'))
-            continue
-        cleaned.append(d)
-    if dropped:
-        print(f'  Dropped {len(dropped)} zero/near-zero price items:')
-        for name, reason in dropped:
-            print(f'    ✗ {name[:40]} — {reason}')
-    return cleaned
 
 
 def translate_single_dish(name, groq_client):
@@ -857,18 +768,10 @@ def get_or_fetch_menu(wolt_url, groq_client):
 # asked for a dessert. Sides always get the penalty.
 # ─────────────────────────────────────────────────────────────────────────────
 
-DESSERT_QUERY_KEYWORDS = {
-    'dessert', 'sweet', 'cake', 'ice cream', 'chocolate', 'cookie',
-    'brownie', 'pastry', 'pudding', 'something sweet', 'treat',
-    'fudge', 'waffle', 'donut', 'cheesecake', 'mousse', 'sorbet',
-    'קינוח', 'מתוק', 'עוגה', 'גלידה', 'שוקולד',
-}
 
 DESSERT_PENALTY = 0.3
 
 
-def is_dessert_query(user_preference):
-    return any(kw in user_preference.lower() for kw in DESSERT_QUERY_KEYWORDS)
 
 
 # ── Positive meat filter ──────────────────────────────────────────────────────
@@ -1147,65 +1050,6 @@ def run_menuvision(
 # ──────────────────────────────────────────────────────────────────────────────
 # Multi-diner joint recommendation pipeline
 # ──────────────────────────────────────────────────────────────────────────────
-def check_dietary_conflict(dietary_filters=None, preferences=None):
-    veg_tags      = {'vegan', 'vegetarian'}
-    meat_keywords = {'meat', 'beef', 'chicken', 'lamb', 'pork',
-                     'burger', 'bbq', 'steak', 'bacon', 'ribs',
-                     'fish', 'seafood', 'salmon', 'tuna', 'shrimp',
-                     'sushi', 'sashimi'}
-
-    has_veg_filter = has_meat_filter = False
-    if dietary_filters:
-        has_veg_filter = any(
-            tag in veg_tags for f in dietary_filters if f for tag in f
-        )
-        has_meat_filter = any(
-            tag in meat_keywords for f in dietary_filters if f for tag in f
-        )
-
-    has_veg_text = has_meat_text = False
-    if preferences:
-        all_text      = ' '.join(preferences).lower()
-        has_veg_text  = any(w in all_text for w in {'vegetarian', 'vegan'})
-        has_meat_text = any(w in all_text for w in meat_keywords)
-
-    return (has_veg_filter or has_veg_text) and (has_meat_filter or has_meat_text)
-
-
-def select_mode(pref_vectors, dietary_filters=None, preferences=None):
-    if len(pref_vectors) == 1:
-        return 'individual', 1.0, pref_vectors[0]
-
-    pairs   = list(combinations(range(len(pref_vectors)), 2))
-    sims    = [
-        float(cos_sim(pref_vectors[i].reshape(1,-1),
-                      pref_vectors[j].reshape(1,-1))[0][0])
-        for i, j in pairs
-    ]
-    avg_sim = float(np.mean(sims))
-
-    if check_dietary_conflict(dietary_filters, preferences):
-        return 'individual', avg_sim, None
-
-    if avg_sim >= 0.75:
-        joint_vec = np.mean(pref_vectors, axis=0)
-        mode      = 'group'
-    elif avg_sim >= 0.50:
-        centroid  = np.mean(pref_vectors, axis=0)
-        weights   = np.array([
-            float(cos_sim(v.reshape(1,-1), centroid.reshape(1,-1))[0][0])
-            for v in pref_vectors
-        ])
-        weights   = weights / weights.sum()
-        joint_vec = np.average(pref_vectors, axis=0, weights=weights)
-        mode      = 'weighted'
-    else:
-        joint_vec = None
-        mode      = 'individual'
-
-    if joint_vec is not None:
-        joint_vec = joint_vec / np.linalg.norm(joint_vec)
-    return mode, avg_sim, joint_vec
 
 
 def run_menuvision_joint(
