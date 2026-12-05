@@ -53,7 +53,7 @@ def select_candidate(name, candidates, decision):
         return None
     if target - source and source:
         return None
-    if re.search(r'\bvegan\b|\bveget[ae]rian\b|טבעוני|צמחוני', name, re.I) and target:
+    if re.search(r'\bvegan\b|\bveget(?:a|e)rian\b|טבעוני|צמחוני', name, re.I) and target:
         return None
     if re.search(r'\bno rice\b|ללא אורז', name, re.I) and re.search(r'\brice\b', text, re.I):
         return None
@@ -62,7 +62,7 @@ def select_candidate(name, candidates, decision):
 def dietary_hints(name):
     if protein_groups(name):
         return ''
-    if re.search(r'\bvegan\b|טבעוני', name, re.I):
+    if re.search(r'\bvegan\b|טבעוני', name, re.I) and not re.search(r'\b(?:cheese|butter|milk|cream|egg|honey|burrata)\b|גבינה|חמאה|ביצה|דבש', name, re.I):
         return 'vegan|vegetarian'
     if re.search(r'\bveget[ae]rian\b|צמחוני', name, re.I):
         return 'vegetarian'
