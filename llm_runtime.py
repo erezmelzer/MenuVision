@@ -1,9 +1,11 @@
 """Central Groq completion validation, independent of the SDK for testing."""
 
-def validated_completion(client, *, model, messages, max_completion_tokens, temperature):
+def validated_completion(client, *, model, messages, max_completion_tokens, temperature, response_format=None):
     options = {}
     if model in ("openai/gpt-oss-20b", "openai/gpt-oss-120b"):
         options["reasoning_effort"] = "low"
+    if response_format is not None:
+        options['response_format'] = response_format
     response = client.chat.completions.create(
         model=model, messages=messages,
         max_completion_tokens=max_completion_tokens,
