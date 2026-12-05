@@ -30,6 +30,7 @@ from datasets import load_dataset
 from utils import (extract_slug, extract_city_coords, is_hebrew, is_hebrew_menu,
                    is_dessert, filter_zero_price, is_dessert_query)
 from recommendation_logic import check_dietary_conflict, select_mode
+from data_alignment import embedding_row_positions
 
 warnings.filterwarnings('ignore')
 
@@ -52,6 +53,11 @@ print(f'Dataset: {len(df):,} dishes, {len(df.columns)} columns')
 # locally — no runtime dependency on the dataset repo for embeddings.
 print('Loading embeddings...')
 emb_df          = pd.read_parquet('dish_embeddings.parquet')
+# Align reference rows to embedding IDs before positional nearest-neighbor lookup.
+positions = embedding_row_positions(df['dish_id'].tolist(), emb_df['dish_id'].tolist())
+moved_rows = sum(i != position for i, position in enumerate(positions))
+df = df.iloc[positions].reset_index(drop=True)
+print(f'Embedding alignment: {moved_rows}/{len(positions)} rows reordered by dish_id')
 dish_embeddings = emb_df.drop(columns=['dish_id']).values.astype(np.float32)
 print(f'Embeddings: {dish_embeddings.shape}')
 
@@ -66,6 +72,8 @@ device      = 'cpu'   # ZeroGPU: small model runs fine on CPU; no GPU allocation
 print(f'Loading {WINNER_NAME}...')
 embedding_model = SentenceTransformer(WINNER_NAME, device=device)
 print(f'Device: {device} | Dim: {embedding_model.get_sentence_embedding_dimension()}')
+if dish_embeddings.shape[1] != embedding_model.get_sentence_embedding_dimension():
+    raise ValueError('Embedding dimension does not match the loaded model')
 print('All resources loaded.')
 
 
