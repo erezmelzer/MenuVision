@@ -6,7 +6,7 @@ An academic prototype for personalized dish recommendations from Wolt restaurant
 
 ## Overview
 
-MenuVision combines multilingual semantic search, rule-based filtering and LLM-generated explanations. It supports English and Hebrew preference inputs and up to four diners.
+MenuVision combines multilingual semantic search, rule-based filtering and LLM-assisted reference validation and conservative source-based explanations. It supports English and Hebrew preference inputs and up to four diners.
 
 ## Demo screenshots
 
@@ -30,9 +30,9 @@ The example below shows two diners with different preferences and the resulting 
 
 1. Retrieve menu items through a Wolt search endpoint.
 2. Translate, classify and generate short dish descriptions using Groq.
-3. Encode descriptions and match them against a reference dataset of 10,037 dishes using cosine similarity.
+3. Encode menu names and inferred descriptions, retrieve five reference candidates from 10,037 dishes, and validate candidates using batched LLM reranking and explicit conflict checks; abstain when no candidate is suitable.
 4. Rank candidates based on user preferences. For groups, select individual, averaged or weighted preference vectors based on similarity and detected conflicts.
-5. Generate personalized explanations and display results in Gradio.
+5. Display source-name-based explanations and clearly distinguish unverified reference context. Explicit dessert requests restrict results to inferred desserts.
 
 ## Model selection
 
@@ -41,6 +41,8 @@ The Part 3 notebook compares three pretrained embedding models. The selected mod
 ## Repository structure
 
 - `app.py`: Hugging Face Space runtime.
+- `grounding.py`: numbered response validation, reference conflict checks, course filtering and conservative explanations.
+- `llm_runtime.py`: validated Groq completions and configurable model support.
 - `utils.py`: independent menu and text helpers.
 - `data_alignment.py`: validates dish IDs and aligns reference rows to embedding order.
 - `recommendation_logic.py`: dietary conflict detection and group mode selection.
@@ -61,21 +63,21 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-Tests cover embedding ID alignment, URL parsing, city fallback, Hebrew detection, dessert queries, price filtering, dietary conflicts and group mode selection. They run without API keys, datasets or model downloads. GitHub Actions runs the tests and a Python syntax check on pushes and pull requests. These checks do not validate recommendation quality, external APIs or the full application.
+Tests cover numbered response validation, reference conflicts, abstention, dessert gating, LLM response validation, embedding ID alignment, URL parsing, city fallback, Hebrew detection, dessert queries, price filtering, dietary conflicts and group mode selection. They run without API keys, datasets or model downloads. GitHub Actions runs the tests and a Python syntax check on pushes and pull requests. These checks do not validate recommendation quality, external APIs or the full application.
 
 ## Running the project
 
-The original application targets Hugging Face Spaces with Gradio (original Space configuration: 6.19.0) and the `spaces` ZeroGPU integration. It requires `GROQ_API_KEY` as an environment secret, optional `HF_TOKEN` if the dataset is private, and `dish_embeddings.parquet` in the application directory. The embeddings are not included in this repository; obtain them from the original Space only if authorized. The reference dataset is loaded separately from Hugging Face. A standalone local installation has not been verified.
+The original application targets Hugging Face Spaces with Gradio (original Space configuration: 6.19.0) and the `spaces` ZeroGPU integration. It requires `GROQ_API_KEY` as an environment secret, optional `GROQ_MODEL` (default `openai/gpt-oss-20b`), optional `HF_TOKEN` if the dataset is private, and `dish_embeddings.parquet` in the application directory. The embeddings are not included in this repository; obtain them from the original Space only if authorized. The reference dataset is loaded separately from Hugging Face. A standalone local installation has not been verified.
 
 ## Retrieval diagnostics
 
-Set the Space variable `MENUVISION_DEBUG_MATCHES=1` and restart the Space to clear its menu cache. On a fresh menu request, runtime logs emit one `MATCH_DEBUG` JSON record per dish with the original and translated names, generated search query, selected reference ID and five highest-scoring reference candidates. This is an opt-in debugging aid; it does not change ranking or validate ingredients. Disable the variable after collecting diagnostics.
+Set the Space variable `MENUVISION_DEBUG_MATCHES=1` and restart the Space to clear its menu cache. On a fresh menu request, runtime logs emit one `MATCH_DEBUG` JSON record per dish with the original and translated names, generated search query, selected reference (or null) and five highest-scoring reference candidates. This is an opt-in debugging aid; it does not change ranking or validate ingredients. Disable the variable after collecting diagnostics.
 
 ## Limitations
 
 - Academic prototype; not affiliated with Wolt. Access to the external menu endpoint and data is subject to availability and applicable permissions.
 - Reference dish matches and LLM-generated descriptions are not verified restaurant ingredients. Dietary tags, allergens, kosher/halal status and ingredient exclusions must not be relied upon for safety or religious compliance. Confirm directly with the restaurant.
-- Group filtering and fallback behavior can relax constraints; these need further validation before real-world use.
+- Dietary hints are limited to explicit vegan/vegetarian names, not verified recipes. Unknown dishes may be excluded by dietary or spice filters. Group modes and inferred classifications require live validation.
 - Semantic similarity is not a calibrated confidence probability or an accuracy measure.
 - Runtime validates unique matching dish IDs and aligns reference rows to embedding order. This does not establish that embedding contents match their IDs or that semantic matches are correct.
 - No claim of production readiness or independent end-to-end validation is made.
