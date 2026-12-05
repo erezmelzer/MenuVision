@@ -31,12 +31,13 @@ from utils import (extract_slug, extract_city_coords, is_hebrew, is_hebrew_menu,
                    is_dessert, filter_zero_price, is_dessert_query)
 from recommendation_logic import check_dietary_conflict, select_mode
 from data_alignment import embedding_row_positions
+from llm_runtime import validated_completion
 
 warnings.filterwarnings('ignore')
 
 # ── Credentials / config ──────────────────────────────────────────────────────
 GROQ_API_KEY = os.environ["GROQ_API_KEY"]          # Space secret
-GROQ_MODEL   = 'llama-3.1-8b-instant'
+GROQ_MODEL   = os.environ.get('GROQ_MODEL', 'openai/gpt-oss-20b')
 groq_client  = Groq(api_key=GROQ_API_KEY)
 
 HF_TOKEN        = os.environ.get('HF_TOKEN')        # optional (private repo only)
@@ -69,6 +70,7 @@ IS_ARCTIC   = metadata['is_arctic']
 device      = 'cpu'   # ZeroGPU: small model runs fine on CPU; no GPU allocation needed
 
 # ── Load winning embedding model (paraphrase-multilingual-mpnet-base-v2) ──────
+print(f'Groq model: {GROQ_MODEL}')
 print(f'Loading {WINNER_NAME}...')
 embedding_model = SentenceTransformer(WINNER_NAME, device=device)
 print(f'Device: {device} | Dim: {embedding_model.get_sentence_embedding_dimension()}')
@@ -220,12 +222,12 @@ def fetch_wolt_menu(wolt_url, max_items=60):
 def translate_single_dish(name, groq_client):
     """Per-dish fallback translation when batch fails."""
     try:
-        r = groq_client.chat.completions.create(
+        r = validated_completion(groq_client,
             model=GROQ_MODEL,
             messages=[{'role': 'user',
                        'content': f'Translate this dish name to English, '
                                   f'return only the translation: {name}'}],
-            max_tokens=30, temperature=0.1,
+            max_completion_tokens=1024, temperature=0.2,
         )
         return r.choices[0].message.content.strip()
     except Exception:
@@ -237,7 +239,7 @@ def translate_dish_names(dishes, groq_client, max_retries=2):
     Translate Hebrew dish names to English via a single Groq batch call.
     Retries on count mismatch, falls back to per-dish if all retries fail.
     """
-    if not is_hebrew_menu(dishes):
+    if not any(is_hebrew(d['name']) for d in dishes):
         print('  Menu is already in English — skipping translation.')
         return dishes
 
@@ -255,10 +257,10 @@ def translate_dish_names(dishes, groq_client, max_retries=2):
         print(f'  Translating {len(names)} dish names (attempt {attempt})...')
         t0 = time.time()
         try:
-            response  = groq_client.chat.completions.create(
+            response  = validated_completion(groq_client,
                 model=GROQ_MODEL,
                 messages=[{'role': 'user', 'content': prompt}],
-                max_tokens=500, temperature=0.1,
+                max_completion_tokens=4096, temperature=0.2,
             )
             raw_lines = [
                 l.strip() for l in
@@ -334,10 +336,10 @@ def classify_dishes(dishes, venue_name, groq_client, max_retries=2):
         print(f'  Classifying {len(names)} items (attempt {attempt})...')
         t0 = time.time()
         try:
-            response  = groq_client.chat.completions.create(
+            response  = validated_completion(groq_client,
                 model=GROQ_MODEL,
                 messages=[{'role': 'user', 'content': prompt}],
-                max_tokens=300, temperature=0.0,
+                max_completion_tokens=4096, temperature=0.2,
             )
             raw_lines = [
                 l.strip() for l in
@@ -359,8 +361,7 @@ def classify_dishes(dishes, venue_name, groq_client, max_retries=2):
             print(f'  ⚠️  Attempt {attempt} failed: {e}')
 
     if classifications is None:
-        print('  ⚠️  Classification failed — keeping all items as mains')
-        classifications = ['main'] * len(names)
+        raise ValueError('Menu classification unavailable. Please try again later.')
 
     filtered_out = [
         (dishes[i]['name'], classifications[i])
@@ -425,10 +426,10 @@ def generate_dish_descriptions(dishes, venue_name, groq_client,
                   f'{batch_start//batch_size + 1} (attempt {attempt})...')
             t0 = time.time()
             try:
-                response  = groq_client.chat.completions.create(
+                response  = validated_completion(groq_client,
                     model=GROQ_MODEL,
                     messages=[{'role': 'user', 'content': prompt}],
-                    max_tokens=400, temperature=0.1,
+                    max_completion_tokens=4096, temperature=0.2,
                 )
                 raw_lines = [
                     l.strip() for l in
@@ -448,8 +449,7 @@ def generate_dish_descriptions(dishes, venue_name, groq_client,
                 print(f'  ⚠️  Attempt {attempt} failed: {e}')
 
         if descriptions is None:
-            print(f'  ⚠️  Batch failed — falling back to dish names')
-            descriptions = names
+            raise ValueError('Menu enrichment unavailable. Please try again later.')
 
         all_descriptions.extend(descriptions)
 
@@ -719,18 +719,18 @@ def generate_explanation(dish_row, user_preference, groq_client,
         f'Write 2-3 sentences explaining why this dish is perfect for them.'
     )
     try:
-        response = groq_client.chat.completions.create(
+        response = validated_completion(groq_client,
             model=model,
             messages=[
                 {'role': 'system', 'content': system_msg},
                 {'role': 'user',   'content': user_msg}
             ],
-            max_tokens=120, temperature=0.7,
+            max_completion_tokens=1024, temperature=0.2,
         )
         return response.choices[0].message.content.strip()
     except Exception as e:
         print(f'Explanation error: {e}')
-        return str(dish_row.get('description', 'A delicious dish worth trying.'))
+        return 'Personalized explanation unavailable. Confirm ingredients with the restaurant.'
 
 
 # ──────────────────────────────────────────────────────────────────────────────
